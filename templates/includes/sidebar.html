@@ -110,6 +110,10 @@
                         </button>
                         <ul id="dropdown-dashboard" class="py-2 space-y-2 block">
                             <li>
+                                <a href="{% url 'inventory:product_list' %}"
+                                    class="flex items-center p-2 text-base text-gray-900 transition duration-75 rounded-lg pl-11 group hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 {% if 'inventory' in segment %} bg-gray-100 dark:bg-gray-700 {% endif %}">Inventory</a>
+                            </li>
+                            <li>
                                 <a href="{% url 'dynamic_dt' %}"
                                     class="flex items-center p-2 text-base text-gray-900 transition duration-75 rounded-lg pl-11 group hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700 {% if 'dynamic_dt' in segment %} bg-gray-100 dark:bg-gray-700 {% endif %}">Dynamic Tables</a>
                             </li>
