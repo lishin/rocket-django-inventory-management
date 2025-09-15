@@ -1,0 +1,248 @@
+{% extends "layouts/base.html" %}
+{% load static %}
+
+{% block content %}
+
+<main>
+
+  <div class="px-4 pt-6">
+    <div class="grid gap-4">
+      <div
+        class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm dark:border-gray-700 sm:p-6 dark:bg-gray-800">
+        <div class="items-center justify-between pb-4 border-b border-gray-200 sm:flex dark:border-gray-700">
+          <div class="w-full mb-4 sm:mb-0">
+            <h3 class="text-base font-normal text-gray-500 dark:text-gray-400">
+              External Data
+            </h3>
+            <span class="text-2xl font-bold leading-none text-gray-900 sm:text-3xl dark:text-white">
+              Cryptocurrency Prices
+            </span>
+          </div>
+        </div>
+        <div id="crypto-chart-container">
+          <div class="w-full" id="crypto-chart"></div>
+        </div>
+      </div>
+
+      <div
+        class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm dark:border-gray-700 sm:p-6 dark:bg-gray-800">
+        <div class="items-center justify-between pb-4 border-b border-gray-200 sm:flex dark:border-gray-700">
+          <div class="w-full mb-4 sm:mb-0">
+            <h3 class="text-base font-normal text-gray-500 dark:text-gray-400">
+              External Data
+            </h3>
+            <span class="text-2xl font-bold leading-none text-gray-900 sm:text-3xl dark:text-white">
+              US Stock Prices (IBM - Demo)
+            </span>
+          </div>
+        </div>
+        <div id="stock-chart-container">
+          <div class="w-full" id="stock-chart"></div>
+        </div>
+      </div>
+
+      <div
+        class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm dark:border-gray-700 sm:p-6 dark:bg-gray-800">
+        <div class="items-center justify-between pb-4 border-b border-gray-200 sm:flex dark:border-gray-700">
+          <div class="w-full mb-4 sm:mb-0">
+            <h3 class="text-base font-normal text-gray-500 dark:text-gray-400">
+              External Data
+            </h3>
+            <span class="text-2xl font-bold leading-none text-gray-900 sm:text-3xl dark:text-white">
+              US Market Movers
+            </span>
+          </div>
+        </div>
+        <div id="market-movers-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <h4 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">Top Gainers</h4>
+            <ul id="top-gainers-list" class="list-disc list-inside">
+              <!-- JS will populate this -->
+            </ul>
+          </div>
+          <div>
+            <h4 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">Top Losers</h4>
+            <ul id="top-losers-list" class="list-disc list-inside">
+              <!-- JS will populate this -->
+            </ul>
+          </div>
+          <div>
+            <h4 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">Most Actively Traded</h4>
+            <ul id="most-active-list" class="list-disc list-inside">
+              <!-- JS will populate this -->
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+{% endblock content %}
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
+
+<script>
+  (async () => {
+    const apiUrl = '/api/crypto/';
+    let cryptoData = [];
+
+    try {
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      cryptoData = await response.json();
+    } catch (error) {
+      console.error('Error fetching crypto data:', error);
+      const chartContainer = document.getElementById('crypto-chart');
+      if (chartContainer) {
+        chartContainer.innerHTML = '<p class="text-red-500">Could not load chart data.</p>';
+      }
+      return;
+    }
+
+    if (!cryptoData || cryptoData.length === 0) {
+      return;
+    }
+
+    const options = {
+      series: [{
+        name: 'Price (USD)',
+        data: cryptoData.map(coin => coin.current_price)
+      }],
+      chart: {
+        type: 'bar',
+        height: 350
+      },
+      plotOptions: {
+        bar: {
+          horizontal: false,
+        },
+      },
+      dataLabels: {
+        enabled: false
+      },
+      xaxis: {
+        categories: cryptoData.map(coin => coin.name),
+      },
+      yaxis: {
+        title: {
+          text: 'Price (USD)'
+        }
+      },
+      tooltip: {
+        y: {
+          formatter: function (val) {
+            return "$ " + val.toLocaleString()
+          }
+        }
+      }
+    };
+
+    const chart = new ApexCharts(document.querySelector("#crypto-chart"), options);
+    chart.render();
+  })();
+
+  (async () => {
+    const apiUrl = '/api/stocks/';
+    let stockData = [];
+
+    try {
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      stockData = await response.json();
+    } catch (error) {
+      console.error('Error fetching stock data:', error);
+      const chartContainer = document.getElementById('stock-chart');
+      if (chartContainer) {
+        chartContainer.innerHTML = '<p class="text-red-500">Could not load chart data.</p>';
+      }
+      return;
+    }
+
+    if (!stockData || stockData.length === 0) {
+      return;
+    }
+
+    // The data is returned in descending order of date, so we reverse it for the chart.
+    stockData.reverse();
+
+    const options = {
+      series: [{
+        name: 'Close Price (USD)',
+        data: stockData.map(item => parseFloat(item.close).toFixed(2))
+      }],
+      chart: {
+        type: 'line',
+        height: 350
+      },
+      xaxis: {
+        type: 'datetime',
+        categories: stockData.map(item => item.date),
+      },
+      yaxis: {
+        title: {
+          text: 'Price (USD)'
+        }
+      },
+      tooltip: {
+        x: {
+          format: 'dd MMM yyyy'
+        },
+        y: {
+          formatter: function (val) {
+            return "$ " + val
+          }
+        }
+      }
+    };
+
+    const chart = new ApexCharts(document.querySelector("#stock-chart"), options);
+    chart.render();
+  })();
+
+  (async () => {
+    const apiUrl = '/api/market-movers/';
+    let marketMoversData = {};
+
+    try {
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      marketMoversData = await response.json();
+    } catch (error) {
+      console.error('Error fetching market movers data:', error);
+      const container = document.getElementById('market-movers-container');
+      if (container) {
+        container.innerHTML = '<p class="text-red-500">Could not load market movers data.</p>';
+      }
+      return;
+    }
+
+    function populateList(listId, data) {
+      const list = document.getElementById(listId);
+      if (list && data && data.length > 0) {
+        list.innerHTML = ''; // Clear previous content
+        data.slice(0, 5).forEach(item => { // Display top 5
+          const li = document.createElement('li');
+          li.textContent = `${item.ticker}: ${item.price} (${item.change_percentage})`;
+          list.appendChild(li);
+        });
+      }
+    }
+
+    populateList('top-gainers-list', marketMoversData.top_gainers);
+    populateList('top-losers-list', marketMoversData.top_losers);
+    populateList('most-active-list', marketMoversData.most_actively_traded);
+  })();
+</script>
+
+{% endblock extra_js %}

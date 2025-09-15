@@ -15,3 +15,12 @@ def starter(request):
 
   context = {}
   return render(request, "pages/starter.html", context)
+
+@login_required(login_url='/users/signin/')
+def external_charts_view(request):
+
+  context = {
+    'segment': 'external_charts',
+    'parent' : 'apps',
+  }
+  return render(request, "pages/external_charts.html", context)
